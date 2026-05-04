@@ -1,110 +1,65 @@
-'use client'
+"use client";
 
-import { useEffect, useState } from 'react'
-import { supabase } from '../../lib/supabase'
+import { useEffect, useState } from "react";
 
-// 👉 여기 너 이메일 넣어라 (관리자)
-const ADMIN_EMAIL = 'tjdduq821@gmail.com'
+export default function AdminPage() {
+  const [users, setUsers] = useState([]);
 
-export default function Admin() {
-  const [email, setEmail] = useState('')
-  const [users, setUsers] = useState<any[]>(([]))
+  const loadUsers = async () => {
+    const res = await fetch("/api/admin/pending");
+    const json = await res.json();
 
-  // 👉 처음 들어오면 관리자 체크
+    if (json.data) {
+      setUsers(json.data);
+    }
+  };
+
   useEffect(() => {
-    checkAdmin()
-  }, [])
+    loadUsers();
+  }, []);
 
-  const checkAdmin = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
+  const approve = async (user) => {
+    await fetch("/api/admin/approve", {
+      method: "POST",
+      body: JSON.stringify(user),
+    });
 
-    // 로그인 안되어 있으면 로그인으로
-    if (!user) {
-      window.location.href = '/login'
-      return
-    }
+    alert("승인 완료");
+    loadUsers();
+  };
 
-    // 🔥 관리자 아니면 튕김
-    if (user.email !== ADMIN_EMAIL) {
-      alert('관리자만 접근 가능')
-      window.location.href = '/'
-      return
-    }
+  const reject = async (user) => {
+    await fetch("/api/admin/reject", {
+      method: "POST",
+      body: JSON.stringify(user),
+    });
 
-    // 관리자면 유저 목록 불러오기
-    fetchUsers()
-  }
-
-  // 👉 유저 목록 가져오기
-  const fetchUsers = async () => {
-    const { data } = await supabase
-      .from('allowed_users')
-      .select('*')
-
-    setUsers(data || [])
-  }
-
-  // 👉 유저 추가
-  const addUser = async () => {
-    if (!email) return alert('이메일 입력')
-
-    const { error } = await supabase
-      .from('allowed_users')
-      .insert([{ email }])
-
-    if (error) {
-      alert('추가 실패')
-    } else {
-      alert('추가 완료')
-      setEmail('')
-      fetchUsers()
-    }
-  }
-
-  // 👉 유저 삭제
-  const deleteUser = async (email: string) => {
-    const { error } = await supabase
-      .from('allowed_users')
-      .delete()
-      .eq('email', email)
-
-    if (error) {
-      alert('삭제 실패')
-    } else {
-      alert('삭제 완료')
-      fetchUsers()
-    }
-  }
+    alert("거절 완료");
+    loadUsers();
+  };
 
   return (
-    <div style={{ padding: '20px' }}>
-      <h1>관리자 페이지</h1>
+    <div style={{ padding: 40 }}>
+      <h1>관리자 승인 페이지</h1>
 
-      {/* 👉 유저 추가 */}
-      <div style={{ marginBottom: '20px' }}>
-        <input
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="이메일 입력"
-          style={{ marginRight: '10px' }}
-        />
-        <button onClick={addUser}>추가</button>
-      </div>
+      {users.length === 0 && <p>대기중인 회원 없음</p>}
 
-      {/* 👉 유저 목록 */}
-      <div>
-        {users.map((user, i) => (
-          <div key={i} style={{ marginBottom: '10px' }}>
-            {user.email}
-            <button
-              onClick={() => deleteUser(user.email)}
-              style={{ marginLeft: '10px' }}
-            >
-              삭제
-            </button>
-          </div>
-        ))}
-      </div>
+      {users.map((user) => (
+        <div
+          key={user.id}
+          style={{
+            border: "1px solid #ccc",
+            padding: 10,
+            marginBottom: 10,
+          }}
+        >
+          <p>아이디: {user.email}</p>
+          <p>비번: {user.password}</p>
+
+          <button onClick={() => approve(user)}>승인</button>
+          <button onClick={() => reject(user)}>거절</button>
+        </div>
+      ))}
     </div>
-  )
+  );
 }

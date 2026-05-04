@@ -1,77 +1,119 @@
-'use client'
+"use client";
 
-import { useEffect } from 'react'
-import { supabase } from '../lib/supabase'
+import { useEffect } from "react";
 
 export default function Home() {
-
   useEffect(() => {
-    checkUser()
-  }, [])
+    const isLogin = localStorage.getItem("login");
 
-  const checkUser = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-
-    // 로그인 안 되어 있으면
-    if (!user) {
-      window.location.href = '/login'
-      return
+    if (!isLogin) {
+      window.location.href = "/login";
     }
+  }, []);
 
-    // 🔥 허용된 사용자 체크
-    const { data } = await supabase
-      .from('allowed_users')
-      .select('*')
-      .eq('email', user.email)
+  const goGuild = () => {
+   window.location.href = "/deck";
+  };
 
-    if (!data || data.length === 0) {
-      alert('허용되지 않은 사용자입니다')
-      await supabase.auth.signOut()
-      window.location.href = '/login'
-      return
-    }
-  }
-
-  const logout = async () => {
-    await supabase.auth.signOut()
-    window.location.href = '/login'
-  }
+  const logout = () => {
+    localStorage.removeItem("login");
+    window.location.href = "/login";
+  };
 
   return (
-    <div style={{
-      height: '100vh',
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      alignItems: 'center',
-      position: 'relative'
-    }}>
+    <div style={styles.wrapper}>
+      <div style={styles.overlay}>
+        <div style={styles.container}>
+          <h1 style={styles.title}>메인 로비</h1>
 
-      {/* 🎮 가운데 버튼 */}
-      <button
-        onClick={() => window.location.href = '/deck'}
-        style={{
-          padding: '15px 30px',
-          fontSize: '20px',
-          cursor: 'pointer'
-        }}
-      >
-        🎮 길드전
-      </button>
+          <div style={styles.cardWrap}>
+            <button style={styles.card} onClick={goGuild}>
+              <div style={styles.cardTitle}>⚔ 길드전</div>
+              <div style={styles.cardDesc}>
+                길드 간 전투 및 기록 확인
+              </div>
+            </button>
 
-      {/* 🔻 로그아웃 버튼 */}
-      <button
-        onClick={logout}
-        style={{
-          position: 'absolute',
-          bottom: '30px',
-          padding: '10px 20px',
-          cursor: 'pointer'
-        }}
-      >
-        로그아웃
-      </button>
+            {/* 필요하면 카드 추가 가능 */}
+            {/* <button style={styles.card}>다른 메뉴</button> */}
+          </div>
 
+          <button style={styles.logout} onClick={logout}>
+            로그아웃
+          </button>
+        </div>
+      </div>
     </div>
-  )
+  );
 }
+
+const styles = {
+  wrapper: {
+    width: "100%",
+    height: "100vh",
+    background:
+      "linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #020617 100%)",
+  },
+
+  overlay: {
+    width: "100%",
+    height: "100%",
+    backdropFilter: "blur(6px)",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  container: {
+    textAlign: "center" as const,
+    color: "#fff",
+  },
+
+  title: {
+    fontSize: "32px",
+    marginBottom: "40px",
+    fontWeight: "bold",
+  },
+
+  cardWrap: {
+    display: "flex",
+    gap: "20px",
+    justifyContent: "center",
+  },
+
+  card: {
+    width: "220px",
+    height: "120px",
+    borderRadius: "12px",
+    background: "rgba(255,255,255,0.05)",
+    border: "1px solid rgba(255,255,255,0.1)",
+    color: "#fff",
+    cursor: "pointer",
+    display: "flex",
+    flexDirection: "column" as const,
+    justifyContent: "center",
+    alignItems: "center",
+    transition: "0.2s",
+  },
+
+  cardTitle: {
+    fontSize: "18px",
+    fontWeight: "bold",
+    marginBottom: "6px",
+  },
+
+  cardDesc: {
+    fontSize: "13px",
+    opacity: 0.7,
+  },
+
+  logout: {
+    marginTop: "40px",
+    padding: "10px 20px",
+    borderRadius: "8px",
+    border: "none",
+    background: "#ef4444",
+    color: "#fff",
+    cursor: "pointer",
+  },
+};
